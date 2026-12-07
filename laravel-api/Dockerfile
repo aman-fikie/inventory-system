@@ -3,26 +3,16 @@ FROM php:8.3-apache
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Install system dependencies
+# Install system libraries and only the additional PHP extensions
 RUN apt-get update && apt-get install -y --no-install-recommends \
     unzip \
     git \
-    libcurl4-openssl-dev \
-    libonig-dev \
-    libxml2-dev \
     libzip-dev \
     libicu-dev \
-    libsqlite3-dev \
-    pkg-config \
     && docker-php-ext-install \
-    curl \
-    mbstring \
-    pdo_sqlite \
-    sqlite3 \
     bcmath \
     intl \
     zip \
-    xml \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Composer
@@ -32,7 +22,7 @@ WORKDIR /var/www/html
 
 COPY . .
 
-# Configure Apache
+# Configure Apache to serve Laravel's public directory
 RUN sed -i 's/Listen 80/Listen 10000/' /etc/apache2/ports.conf \
     && sed -i 's/<VirtualHost \*:80>/<VirtualHost *:10000>/' /etc/apache2/sites-available/000-default.conf \
     && sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' /etc/apache2/sites-available/000-default.conf \
@@ -46,7 +36,7 @@ RUN composer install \
     --prefer-dist \
     --optimize-autoloader
 
-# Prepare Laravel directories
+# Prepare Laravel directories and SQLite database
 RUN mkdir -p \
     storage/framework/cache \
     storage/framework/sessions \
